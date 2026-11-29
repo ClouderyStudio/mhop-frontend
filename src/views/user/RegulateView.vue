@@ -2,6 +2,7 @@
   <div class="regulate-page">
     <section class="page-hero mhop-card">
       <div class="hero-text">
+        <div class="hero-tags"><ModuleTag tag="regulate" show-tag /></div>
         <span class="hero-badge">慢一点 · 先让身体松下来</span>
         <h1>调节</h1>
         <p>情绪上来时，先不用急着解决它。跟着呼吸把节奏放慢，或者做一次接地练习，让自己回到此刻。</p>
@@ -79,6 +80,7 @@
 
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
+import ModuleTag from '../../components/ModuleTag.vue'
 
 const PATTERNS = [
   { key: '446', name: '舒缓 4-4-6', inhale: 4, hold: 4, exhale: 6 },

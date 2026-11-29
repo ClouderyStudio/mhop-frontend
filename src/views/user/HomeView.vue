@@ -67,58 +67,58 @@
       </div>
     </section>
 
-    <!-- 功能导航：五大核心模块一站直达（所有用户可见，未登录点击会引导注册） -->
+    <!-- 功能导航：按业务域合并归类，支持标签筛选与关键词检索（所有用户可见） -->
     <section class="feature-section">
       <div class="section-head">
         <h2><el-icon><Grid /></el-icon> 开始探索</h2>
-        <span class="text-sub">五大核心功能，按需选择</span>
+        <span class="text-sub">按业务域归类，可筛选、可检索</span>
       </div>
-      <div class="feature-grid">
-        <router-link to="/companion" class="feature-card mhop-card">
+
+      <div class="feature-toolbar">
+        <div class="tag-filters">
+          <button
+            v-for="c in filterOptions"
+            :key="c.tag"
+            type="button"
+            class="tag-filter"
+            :class="{ active: activeCategory === c.tag }"
+            @click="activeCategory = c.tag"
+          >
+            <span class="tf-dot" :style="{ background: c.color }" />{{ c.label }}
+          </button>
+        </div>
+        <el-input
+          v-model="keyword"
+          placeholder="搜索功能，如：呼吸 / 焦虑 / 匿名…"
+          clearable
+          class="feature-search"
+        >
+          <template #prefix><el-icon><Search /></el-icon></template>
+        </el-input>
+      </div>
+
+      <div v-if="visibleCategories.length" class="feature-grid">
+        <router-link v-for="cat in visibleCategories" :key="cat.tag" :to="cat.to" class="feature-card mhop-card">
           <div class="feature-head">
-            <span class="feature-icon" style="background: var(--mhop-link-light); color: var(--mhop-link)"><el-icon :size="26"><ChatLineSquare /></el-icon></span>
-            <span class="feature-arrow">进入 →</span>
+            <span class="feature-icon" :style="iconStyle(cat.color)"><el-icon :size="26"><component :is="catIcon(cat)" /></el-icon></span>
+            <ModuleTag :tag="cat.tag" show-tag />
           </div>
-          <h3>陪伴</h3>
-          <p class="text-sub">互助论坛与匿名漂流瓶，把心事说出来，有人愿意听。</p>
+          <h3>{{ cat.label }}</h3>
+          <p class="text-sub">{{ cat.desc }}</p>
           <div class="feature-subs">
-            <router-link to="/forum" @click.stop><el-icon><ChatLineSquare /></el-icon>互助论坛</router-link>
-            <router-link to="/bottles" @click.stop><el-icon><Promotion /></el-icon>漂流瓶</router-link>
+            <router-link
+              v-for="m in cat.modules"
+              :key="m.tag"
+              :to="m.to"
+              @click.stop
+              class="sub-pill"
+              :style="pillStyle(cat.color)"
+              :title="`${m.label} · #${m.tag}`"
+            >{{ m.label }}</router-link>
           </div>
-        </router-link>
-        <router-link to="/assessment" class="feature-card mhop-card">
-          <div class="feature-head">
-            <span class="feature-icon" style="background: var(--mhop-violet-light); color: var(--mhop-violet)"><el-icon :size="26"><DocumentChecked /></el-icon></span>
-            <span class="feature-arrow">进入 →</span>
-          </div>
-          <h3>测评</h3>
-          <p class="text-sub">DASS-21 / PANAS 标准量表，了解抑郁、焦虑、压力与正负情绪状态。</p>
-        </router-link>
-        <router-link to="/regulate" class="feature-card mhop-card">
-          <div class="feature-head">
-            <span class="feature-icon" style="background: var(--mhop-teal-light); color: var(--mhop-teal-dark)"><el-icon :size="26"><WindPower /></el-icon></span>
-            <span class="feature-arrow">进入 →</span>
-          </div>
-          <h3>调节</h3>
-          <p class="text-sub">4-4-6 呼吸与 5-4-3-2-1 接地练习，情绪上头时先让身体慢下来。</p>
-        </router-link>
-        <router-link to="/journal" class="feature-card mhop-card">
-          <div class="feature-head">
-            <span class="feature-icon" style="background: var(--mhop-amber-light); color: var(--mhop-amber)"><el-icon :size="26"><Notebook /></el-icon></span>
-            <span class="feature-arrow">进入 →</span>
-          </div>
-          <h3>记录</h3>
-          <p class="text-sub">每天一分钟记下心情，只保存在本机，慢慢看见情绪轨迹。</p>
-        </router-link>
-        <router-link to="/rescue" class="feature-card mhop-card feature-card-rescue">
-          <div class="feature-head">
-            <span class="feature-icon" style="background: #fdecea; color: #d83a2e"><el-icon :size="26"><PhoneFilled /></el-icon></span>
-            <span class="feature-arrow">进入 →</span>
-          </div>
-          <h3>求助</h3>
-          <p class="text-sub">24 小时心理援助热线，一键拨号；撑不住时，先找人帮忙。</p>
         </router-link>
       </div>
+      <el-empty v-else description="没有找到匹配的功能，换个关键词试试" :image-size="80" />
     </section>
 
     <!-- 最新倾诉（登录后可见） -->
@@ -158,7 +158,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import http from '../../api'
 import { listAnnouncements } from '../../api/announcements'
 import { fromNow } from '../../utils/format'
@@ -166,10 +166,32 @@ import { boardOf } from '../../utils/boards'
 import { useAuthStore } from '../../stores/auth'
 import BrandMark from '../../components/BrandMark.vue'
 import AiAvatar from '../../components/AiAvatar.vue'
+import ModuleTag from '../../components/ModuleTag.vue'
+import { filterHomeCategories, getHomeCategories } from '../../config/features'
 
 const auth = useAuthStore()
 const posts = ref([])
 const loading = ref(false)
+
+// —— 功能模块标签筛选与检索（数据来自 features.js 注册表）——
+const activeCategory = ref('all')
+const keyword = ref('')
+const filterOptions = computed(() => [
+  { tag: 'all', label: '全部', color: '#6b7585' },
+  ...getHomeCategories(),
+])
+const visibleCategories = computed(() =>
+  filterHomeCategories(activeCategory.value, keyword.value)
+)
+function catIcon(cat) {
+  return cat.modules?.[0]?.icon || 'Grid'
+}
+function iconStyle(color) {
+  return { background: `${color}1a`, color }
+}
+function pillStyle(color) {
+  return { background: `${color}14`, color, border: `1px solid ${color}40` }
+}
 
 // 情绪分类入口（心晴式「此刻你最接近哪种感受」）
 const MOOD_ENTRIES = [
@@ -382,6 +404,50 @@ onMounted(async () => {
   font-size: 11.5px;
   line-height: 1.5;
 }
+.feature-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.tag-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tag-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--mhop-border-strong);
+  background: var(--mhop-card);
+  color: var(--mhop-text-sub);
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tag-filter:hover {
+  border-color: var(--mhop-link);
+  color: var(--mhop-text);
+}
+.tag-filter.active {
+  background: var(--mhop-link);
+  border-color: var(--mhop-link);
+  color: #fff;
+}
+.tf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.feature-search {
+  max-width: 260px;
+  flex: 1 1 200px;
+}
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -405,15 +471,6 @@ onMounted(async () => {
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 6px;
-}
-.feature-arrow {
-  font-size: 12.5px;
-  color: var(--mhop-text-sub);
-  transition: color 0.15s, transform 0.15s;
-}
-.feature-card:hover .feature-arrow {
-  color: var(--mhop-link);
-  transform: translateX(2px);
 }
 .feature-icon {
   width: 52px;
@@ -441,22 +498,17 @@ onMounted(async () => {
   padding-top: 12px;
   border-top: 1px dashed var(--mhop-border);
 }
-.feature-subs a {
+.feature-subs .sub-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12.5px;
-  color: var(--mhop-link);
-  padding: 3px 10px;
+  font-size: 12px;
+  padding: 3px 11px;
   border-radius: 999px;
-  background: var(--mhop-link-light);
-  transition: background 0.15s;
+  transition: transform 0.12s, opacity 0.12s;
 }
-.feature-subs a:hover {
-  background: var(--mhop-sand);
-}
-.feature-card-rescue:hover .feature-arrow {
-  color: var(--mhop-danger);
+.feature-subs .sub-pill:hover {
+  transform: translateY(-1px);
+  opacity: 0.85;
 }
 .section-head {
   display: flex;
@@ -548,6 +600,9 @@ onMounted(async () => {
   .feature-grid {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+  .feature-search {
+    max-width: 100%;
   }
   .hero-tips {
     flex-wrap: wrap;

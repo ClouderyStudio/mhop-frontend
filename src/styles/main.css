@@ -793,6 +793,15 @@ html.dark .feature-icon {
   background: #232d39 !important;
 }
 
+/* 功能页 Hero 上的模块标签行（全站统一） */
+.hero-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
 /* ---------- 新增模块：陪伴 / 调节 / 记录 / 求助 ---------- */
 /* 这几个页面的浅色渐变 Hero 在深色下会整块发白，统一换成深蓝灰 */
 html.dark .page-hero {

@@ -2,6 +2,7 @@
   <div class="journal-page">
     <section class="page-hero mhop-card">
       <div class="hero-text">
+        <div class="hero-tags"><ModuleTag tag="journal" show-tag /></div>
         <span class="hero-badge">只保存在本机 · 不上传</span>
         <h1>记录</h1>
         <p>每天花一分钟，记下此刻的心情。写下来的感受，会慢慢变成看得见的轨迹。</p>
@@ -104,6 +105,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '../../stores/auth'
+import ModuleTag from '../../components/ModuleTag.vue'
 
 const MOODS = [
   { key: 'low', emoji: '😔', label: '低落·空虚', color: '#6a7bb0' },

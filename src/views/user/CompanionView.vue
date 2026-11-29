@@ -2,6 +2,7 @@
   <div class="companion-page">
     <section class="page-hero mhop-card">
       <div class="hero-text">
+        <div class="hero-tags"><ModuleTag tag="companion" show-tag /></div>
         <span class="hero-badge">匿名 · 免费 · 有人回应</span>
         <h1>陪伴</h1>
         <p>把心事说出来，不用一个人扛。这里有相似的经历，也有愿意听你说话的人。</p>
@@ -56,6 +57,7 @@
 
 <script setup>
 import { BOARDS } from '../../utils/boards'
+import ModuleTag from '../../components/ModuleTag.vue'
 </script>
 
 <style scoped>

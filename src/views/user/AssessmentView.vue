@@ -1,6 +1,7 @@
 <template>
   <div>
     <div class="page-head">
+      <div class="hero-tags"><ModuleTag tag="assessment" show-tag /></div>
       <h2><el-icon><DataAnalysis /></el-icon> AI 心理评估</h2>
       <p class="text-sub">
         采用国际通用量表 + AI 个性化解读，结果仅供自我了解，不构成医学诊断。
@@ -157,6 +158,7 @@ import { useAuthStore } from '../../stores/auth'
 import { hasCrisisHint } from '../../utils/crisis'
 import { fmtTime } from '../../utils/format'
 import AiAvatar from '../../components/AiAvatar.vue'
+import ModuleTag from '../../components/ModuleTag.vue'
 
 const auth = useAuthStore()
 const scales = ref([])

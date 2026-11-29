@@ -2,6 +2,7 @@
   <div class="rescue-page">
     <section class="rescue-hero mhop-card">
       <div class="hero-text">
+        <div class="hero-tags"><ModuleTag tag="rescue" show-tag /></div>
         <span class="hero-badge">生命优先 · 24 小时 · 免费保密</span>
         <h1>你现在安全吗？</h1>
         <p>
@@ -97,6 +98,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import http from '../../api'
+import ModuleTag from '../../components/ModuleTag.vue'
 
 const hotlines = ref([
   { name: '全国心理援助热线', phone: '12356', tag: '全国通用 · 24 小时', description: '免费、保密' },
