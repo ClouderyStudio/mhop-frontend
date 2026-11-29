@@ -67,55 +67,58 @@
       </div>
     </section>
 
-    <!-- 随手就能用（登录后可见） -->
-    <section v-if="auth.isLoggedIn" class="tools-section">
+    <!-- 功能导航：五大核心模块一站直达（所有用户可见，未登录点击会引导注册） -->
+    <section class="feature-section">
       <div class="section-head">
-        <h2><el-icon><Lightning /></el-icon> 随手就能用</h2>
-        <span class="text-sub">不用想，点一下就开始</span>
+        <h2><el-icon><Grid /></el-icon> 开始探索</h2>
+        <span class="text-sub">五大核心功能，按需选择</span>
       </div>
-      <div class="tool-row">
-        <router-link v-for="t in QUICK_TOOLS" :key="t.label" :to="t.to" class="tool-item mhop-card">
-          <span class="tool-emoji">{{ t.emoji }}</span>
-          <span class="tool-text">
-            <strong>{{ t.label }}</strong>
-            <small class="text-sub">{{ t.desc }}</small>
-          </span>
+      <div class="feature-grid">
+        <router-link to="/companion" class="feature-card mhop-card">
+          <div class="feature-head">
+            <span class="feature-icon" style="background: var(--mhop-link-light); color: var(--mhop-link)"><el-icon :size="26"><ChatLineSquare /></el-icon></span>
+            <span class="feature-arrow">进入 →</span>
+          </div>
+          <h3>陪伴</h3>
+          <p class="text-sub">互助论坛与匿名漂流瓶，把心事说出来，有人愿意听。</p>
+          <div class="feature-subs">
+            <router-link to="/forum" @click.stop><el-icon><ChatLineSquare /></el-icon>互助论坛</router-link>
+            <router-link to="/bottles" @click.stop><el-icon><Promotion /></el-icon>漂流瓶</router-link>
+          </div>
+        </router-link>
+        <router-link to="/assessment" class="feature-card mhop-card">
+          <div class="feature-head">
+            <span class="feature-icon" style="background: var(--mhop-violet-light); color: var(--mhop-violet)"><el-icon :size="26"><DocumentChecked /></el-icon></span>
+            <span class="feature-arrow">进入 →</span>
+          </div>
+          <h3>测评</h3>
+          <p class="text-sub">DASS-21 / PANAS 标准量表，了解抑郁、焦虑、压力与正负情绪状态。</p>
+        </router-link>
+        <router-link to="/regulate" class="feature-card mhop-card">
+          <div class="feature-head">
+            <span class="feature-icon" style="background: var(--mhop-teal-light); color: var(--mhop-teal-dark)"><el-icon :size="26"><WindPower /></el-icon></span>
+            <span class="feature-arrow">进入 →</span>
+          </div>
+          <h3>调节</h3>
+          <p class="text-sub">4-4-6 呼吸与 5-4-3-2-1 接地练习，情绪上头时先让身体慢下来。</p>
+        </router-link>
+        <router-link to="/journal" class="feature-card mhop-card">
+          <div class="feature-head">
+            <span class="feature-icon" style="background: var(--mhop-amber-light); color: var(--mhop-amber)"><el-icon :size="26"><Notebook /></el-icon></span>
+            <span class="feature-arrow">进入 →</span>
+          </div>
+          <h3>记录</h3>
+          <p class="text-sub">每天一分钟记下心情，只保存在本机，慢慢看见情绪轨迹。</p>
+        </router-link>
+        <router-link to="/rescue" class="feature-card mhop-card feature-card-rescue">
+          <div class="feature-head">
+            <span class="feature-icon" style="background: #fdecea; color: #d83a2e"><el-icon :size="26"><PhoneFilled /></el-icon></span>
+            <span class="feature-arrow">进入 →</span>
+          </div>
+          <h3>求助</h3>
+          <p class="text-sub">24 小时心理援助热线，一键拨号；撑不住时，先找人帮忙。</p>
         </router-link>
       </div>
-    </section>
-
-    <!-- 更多功能（登录后可见） -->
-    <section v-if="auth.isLoggedIn" class="feature-grid">
-      <router-link to="/companion" class="feature-card mhop-card">
-        <span class="feature-icon" style="background: var(--mhop-link-light); color: var(--mhop-link)"><el-icon :size="26"><ChatLineSquare /></el-icon></span>
-        <h3>互助论坛</h3>
-        <p class="text-sub">按感受选择板块，匿名说出困扰，AI 即时回应，社区温暖陪伴。</p>
-      </router-link>
-      <router-link to="/bottles" class="feature-card mhop-card">
-        <span class="feature-icon" style="background: var(--mhop-ocean-light); color: var(--mhop-ocean)"><el-icon :size="26"><Promotion /></el-icon></span>
-        <h3>漂流瓶</h3>
-        <p class="text-sub">把心事封进瓶子投入大海，被一位陌生人捞起后，开始一段匿名的持续对话。</p>
-      </router-link>
-      <router-link to="/assessment" class="feature-card mhop-card">
-        <span class="feature-icon" style="background: var(--mhop-violet-light); color: var(--mhop-violet)"><el-icon :size="26"><DocumentChecked /></el-icon></span>
-        <h3>心理测评</h3>
-        <p class="text-sub">DASS-21 与 PANAS 标准量表（抑郁 / 焦虑 / 压力 / 正负情绪）+ 自由倾诉，生成个性化解读。</p>
-      </router-link>
-      <router-link to="/regulate" class="feature-card mhop-card">
-        <span class="feature-icon" style="background: var(--mhop-teal-light); color: var(--mhop-teal-dark)"><el-icon :size="26"><WindPower /></el-icon></span>
-        <h3>情绪调节</h3>
-        <p class="text-sub">4-4-6 呼吸练习与 5-4-3-2-1 接地练习，情绪上头时先让身体慢下来。</p>
-      </router-link>
-      <router-link to="/journal" class="feature-card mhop-card">
-        <span class="feature-icon" style="background: var(--mhop-amber-light); color: var(--mhop-amber)"><el-icon :size="26"><Notebook /></el-icon></span>
-        <h3>情绪记录</h3>
-        <p class="text-sub">每天一分钟记下心情，只保存在本机，慢慢看见自己的情绪轨迹。</p>
-      </router-link>
-      <router-link to="/rescue" class="feature-card mhop-card">
-        <span class="feature-icon" style="background: #fdecea; color: #d83a2e"><el-icon :size="26"><PhoneFilled /></el-icon></span>
-        <h3>紧急求助</h3>
-        <p class="text-sub">全国心理援助热线 12356、危机干预 010-82951332，生命优先，时刻在线。</p>
-      </router-link>
     </section>
 
     <!-- 最新倾诉（登录后可见） -->
@@ -176,14 +179,6 @@ const MOOD_ENTRIES = [
   { key: 'tired', emoji: '😴', label: '疲惫·失眠', hint: '看看睡眠板块', color: '#6a6fd0', to: { path: '/forum', query: { board: 'sleep' } } },
   { key: 'numb', emoji: '😶', label: '麻木·解离', hint: '做一次接地练习', color: '#8a8f99', to: '/regulate' },
   { key: 'crisis', emoji: '🆘', label: '想消失', hint: '立刻查看援助热线', color: '#d83a2e', to: '/rescue' },
-]
-
-const QUICK_TOOLS = [
-  { emoji: '🌬️', label: '呼吸', desc: '30 秒平静', to: '/regulate' },
-  { emoji: '📖', label: '记录', desc: '写下此刻心情', to: '/journal' },
-  { emoji: '🧠', label: '测评', desc: '了解自己的状态', to: '/assessment' },
-  { emoji: '🤝', label: '陪伴', desc: '匿名说一说', to: '/companion' },
-  { emoji: '🆘', label: '求助', desc: '24 小时热线', to: '/rescue' },
 ]
 
 // 公告（公开，无需登录）
@@ -351,8 +346,10 @@ onMounted(async () => {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
 }
-.mood-section,
-.tools-section {
+.mood-section {
+  margin-top: 26px;
+}
+.feature-section {
   margin-top: 26px;
 }
 .mood-entry-grid {
@@ -385,55 +382,38 @@ onMounted(async () => {
   font-size: 11.5px;
   line-height: 1.5;
 }
-.tool-row {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-.tool-item {
-  flex: 1 0 150px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-.tool-item:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--mhop-shadow-hover);
-}
-.tool-emoji {
-  font-size: 24px;
-  line-height: 1;
-}
-.tool-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-align: left;
-}
-.tool-text strong {
-  font-size: 14px;
-}
-.tool-text small {
-  font-size: 11.5px;
-}
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-  gap: 18px;
-  margin-top: 22px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
 }
 .feature-card {
+  position: relative;
   display: block;
-  padding: 24px;
+  padding: 22px;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  border: 1px solid transparent;
 }
 .feature-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--mhop-shadow-hover);
+  border-color: var(--mhop-border-strong);
+}
+.feature-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.feature-arrow {
+  font-size: 12.5px;
+  color: var(--mhop-text-sub);
+  transition: color 0.15s, transform 0.15s;
+}
+.feature-card:hover .feature-arrow {
+  color: var(--mhop-link);
+  transform: translateX(2px);
 }
 .feature-icon {
   width: 52px;
@@ -442,16 +422,41 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 12px;
 }
 .feature-card h3 {
-  margin: 0 0 8px;
+  margin: 10px 0 8px;
   font-size: 17px;
 }
 .feature-card p {
   margin: 0;
   font-size: 13.5px;
   line-height: 1.75;
+  min-height: 48px;
+}
+.feature-subs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--mhop-border);
+}
+.feature-subs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--mhop-link);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--mhop-link-light);
+  transition: background 0.15s;
+}
+.feature-subs a:hover {
+  background: var(--mhop-sand);
+}
+.feature-card-rescue:hover .feature-arrow {
+  color: var(--mhop-danger);
 }
 .section-head {
   display: flex;
@@ -514,7 +519,7 @@ onMounted(async () => {
     display: none;
   }
   .mood-section,
-  .tools-section {
+  .feature-section {
     margin-top: 20px;
   }
   .hero {

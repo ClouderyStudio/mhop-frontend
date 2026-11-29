@@ -104,10 +104,6 @@
         <router-link v-if="auth.isLoggedIn" to="/profile"><el-icon><User /></el-icon> 我的</router-link>
       </nav>
       <div class="drawer-actions">
-        <el-button round @click="toggleTheme">
-          <el-icon><Sunny v-if="isDark" /><Moon v-else /></el-icon>
-          {{ isDark ? '切换到白天模式' : '切换到黑夜模式' }}
-        </el-button>
         <template v-if="auth.isLoggedIn">
           <el-button round @click="openGuide">
             <el-icon><Guide /></el-icon> 新手引导
