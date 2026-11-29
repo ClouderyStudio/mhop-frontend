@@ -146,40 +146,38 @@
       </div>
     </footer>
 
-    <!-- 移动端底部导航：≤760px 且已登录时显示；未登录移动端靠顶栏/汉堡 -->
+    <!-- 移动端底部导航：≤760px 且已登录时显示；4 个主导航 + 居中发帖 FAB，左右各 2 个对称排布。
+         测评/记录/调节 同属自我觉察与调节工具域，已合并至首页功能区与抽屉菜单，不再占用底部高频位 -->
     <nav class="mobile-tabbar" v-if="auth.isLoggedIn" aria-label="主导航">
-      <router-link to="/" class="tb-item" :class="{ active: tabActive('/') }">
-        <el-icon :size="21"><HomeFilled /></el-icon>
-        <span>首页</span>
-      </router-link>
-      <router-link to="/companion" class="tb-item" :class="{ active: tabActive('/companion') }"
-        @click="(e) => goAuthTab(e, '/companion')">
-        <span class="tb-icon">
-          <el-icon :size="21"><ChatDotSquare /></el-icon>
-          <span v-if="bottleStore.unreadTotal > 0" class="tb-badge">
-            {{ bottleStore.unreadTotal > 99 ? '99+' : bottleStore.unreadTotal }}
+      <div class="tb-side">
+        <router-link to="/" class="tb-item" :class="{ active: tabActive('/') }">
+          <el-icon :size="21"><HomeFilled /></el-icon>
+          <span>首页</span>
+        </router-link>
+        <router-link to="/companion" class="tb-item" :class="{ active: tabActive('/companion') }"
+          @click="(e) => goAuthTab(e, '/companion')">
+          <span class="tb-icon">
+            <el-icon :size="21"><ChatDotSquare /></el-icon>
+            <span v-if="bottleStore.unreadTotal > 0" class="tb-badge">
+              {{ bottleStore.unreadTotal > 99 ? '99+' : bottleStore.unreadTotal }}
+            </span>
           </span>
-        </span>
-        <span>陪伴</span>
-      </router-link>
-      <router-link to="/assessment" class="tb-item" :class="{ active: tabActive('/assessment') }"
-        @click="(e) => goAuthTab(e, '/assessment')">
-        <el-icon :size="21"><DataAnalysis /></el-icon>
-        <span>测评</span>
-      </router-link>
-      <router-link to="/journal" class="tb-item" :class="{ active: tabActive('/journal') }"
-        @click="(e) => goAuthTab(e, '/journal')">
-        <el-icon :size="21"><Notebook /></el-icon>
-        <span>记录</span>
-      </router-link>
-      <router-link to="/rescue" class="tb-item tb-rescue" :class="{ active: tabActive('/rescue') }">
-        <el-icon :size="21"><PhoneFilled /></el-icon>
-        <span>求助</span>
-      </router-link>
-      <router-link to="/profile" class="tb-item" :class="{ active: tabActive('/profile') }">
-        <el-icon :size="21"><User /></el-icon>
-        <span>我的</span>
-      </router-link>
+          <span>陪伴</span>
+        </router-link>
+      </div>
+      <button type="button" class="tb-fab" @click="triggerCompose" aria-label="发帖">
+        <el-icon :size="26"><Plus /></el-icon>
+      </button>
+      <div class="tb-side">
+        <router-link to="/rescue" class="tb-item tb-rescue" :class="{ active: tabActive('/rescue') }">
+          <el-icon :size="21"><PhoneFilled /></el-icon>
+          <span>求助</span>
+        </router-link>
+        <router-link to="/profile" class="tb-item" :class="{ active: tabActive('/profile') }">
+          <el-icon :size="21"><User /></el-icon>
+          <span>我的</span>
+        </router-link>
+      </div>
     </nav>
 
     <!-- 新用户首次注册后的全平台引导 -->
@@ -225,6 +223,15 @@ function goAuthTab(e, path) {
   if (!auth.isLoggedIn) {
     e.preventDefault()
     router.push('/login')
+  }
+}
+
+// 居中 FAB 触发发帖：已在论坛页则派发事件即时打开，否则先跳转到论坛再带参打开
+function triggerCompose() {
+  if (route.path.startsWith('/forum')) {
+    window.dispatchEvent(new Event('mhop:compose'))
+  } else {
+    router.push({ path: '/forum', query: { compose: '1' } })
   }
 }
 
@@ -534,9 +541,9 @@ function onCommand(cmd) {
     padding-top: 14px !important;
     padding-bottom: 20px !important;
   }
-  /* 已登录才为固定底栏让出空间（含 iPhone 底部横条），未登录移动端无死区 */
+  /* 已登录才为固定底栏让出空间（含 iPhone 底部横条 + 居中 FAB 抬起高度），未登录移动端无死区 */
   .app-shell.has-tabbar {
-    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: calc(70px + env(safe-area-inset-bottom));
   }
   .site-footer {
     padding-bottom: 22px;
@@ -570,6 +577,35 @@ function onCommand(cmd) {
   .tb-item.active {
     color: var(--mhop-link);
     font-weight: 600;
+  }
+  .tb-side {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+  }
+  .tb-fab {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    margin: -18px 8px 0;
+    border: none;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3F6991, #6D8AA8);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(63, 105, 145, 0.4);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s;
+  }
+  .tb-fab:active {
+    transform: scale(0.92);
+  }
+  .tb-fab:focus-visible {
+    outline: 2px solid var(--mhop-link);
+    outline-offset: 2px;
   }
 }
 </style>

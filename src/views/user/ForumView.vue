@@ -100,12 +100,7 @@
       </div>
     </main>
 
-    <!-- 移动端浮动发帖按钮 -->
-    <button class="mobile-fab" @click="openComposer" aria-label="发布主题">
-      <el-icon><EditPen /></el-icon>
-    </button>
-
-    <!-- 发帖弹窗 -->
+    <!-- 发帖弹窗（移动端发帖入口已统一收归到底部导航居中 FAB） -->
     <el-dialog v-model="composerVisible" title="发布主题" width="640px" @closed="resetForm">
       <div class="composer-boards">
         <span class="cb-label">选择板块</span>
@@ -159,7 +154,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
@@ -351,13 +346,34 @@ async function onImageChange(e) {
   e.target.value = ''
 }
 
+function onComposeEvent() {
+  openComposer()
+}
+
+// 处理底部导航居中 FAB 的发帖触发：已在本页通过事件，跨页跳转通过 ?compose=1
+function consumeCompose() {
+  if (route.query.compose !== '1') return
+  openComposer()
+  const q = { ...route.query }
+  delete q.compose
+  router.replace({ query: q })
+}
+
 onMounted(() => {
   // 支持从首页情绪入口 / 陪伴页以 ?board=xxx 直达对应板块
   const q = route.query.board
   if (typeof q === 'string' && BOARDS.some((b) => b.slug === q)) board.value = q
   fetchSide()
   reload(1)
+  window.addEventListener('mhop:compose', onComposeEvent)
+  consumeCompose()
 })
+
+onUnmounted(() => {
+  window.removeEventListener('mhop:compose', onComposeEvent)
+})
+
+watch(() => route.query.compose, () => consumeCompose())
 </script>
 
 <style scoped>
@@ -539,11 +555,6 @@ onMounted(() => {
   width: 240px;
 }
 
-/* 移动端浮动发帖按钮：默认隐藏 */
-.mobile-fab {
-  display: none;
-}
-
 @media (max-width: 760px) {
   /* 帖子流排到侧栏之前 */
   .forum-main {
@@ -613,29 +624,6 @@ onMounted(() => {
   }
   .board-nav .cnt {
     margin-left: 4px;
-  }
-
-  /* FAB：抬高到全局底部 tab 栏（60px + 安全区）之上 */
-  .mobile-fab {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: fixed;
-    right: calc(18px + env(safe-area-inset-right));
-    bottom: calc(74px + env(safe-area-inset-bottom));
-    width: 54px;
-    height: 54px;
-    border: none;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #3F6991, #6D8AA8);
-    color: #fff;
-    font-size: 24px;
-    box-shadow: 0 6px 18px rgba(63, 105, 145, 0.35);
-    z-index: 90;
-    cursor: pointer;
-  }
-  .mobile-fab:active {
-    transform: scale(0.94);
   }
 
   .composer-foot {
