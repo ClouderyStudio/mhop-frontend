@@ -28,6 +28,48 @@
           <span class="cnt">{{ b.count }}</span>
         </a>
       </nav>
+
+      <!-- 社区贡献区：后台由超级管理员维护，仅展示已上架人物 -->
+      <div v-if="contributors.length" class="mhop-card side-card contrib-card">
+        <h4><el-icon><Medal /></el-icon> 社区贡献区</h4>
+        <p class="contrib-hint text-sub">感谢每一位点亮小心光的伙伴</p>
+        <div v-for="c in contributors" :key="c.id" class="contrib-item">
+          <span class="contrib-avatar">
+            <img v-if="c.avatar" :src="assetUrl(c.avatar)" />
+            <el-icon v-else><User /></el-icon>
+          </span>
+          <div class="contrib-info">
+            <p class="contrib-name">
+              {{ c.name }}
+              <span v-if="c.intro" class="contrib-intro">{{ c.intro }}</span>
+            </p>
+            <div v-if="c.links?.length" class="contrib-links">
+              <template v-for="(l, i) in c.links" :key="i">
+                <a
+                  v-if="linkHref(l)"
+                  class="contrib-link"
+                  :href="linkHref(l)"
+                  target="_blank"
+                  rel="noopener"
+                  :title="l.platform"
+                >{{ l.label || platformName(l.platform) }}</a>
+                <span v-else class="contrib-link contrib-link-static" :title="l.platform">
+                  {{ l.label || platformName(l.platform) }}
+                </span>
+              </template>
+            </div>
+            <el-button
+              v-if="c.contributions"
+              class="contrib-more"
+              type="primary"
+              link
+              size="small"
+              @click="toggleContrib(c.id)"
+            >{{ openedContrib === c.id ? '收起贡献' : '查看贡献' }}</el-button>
+            <p v-if="openedContrib === c.id" class="contrib-text text-sub">{{ c.contributions }}</p>
+          </div>
+        </div>
+      </div>
     </aside>
 
     <!-- 中间：主题流 -->
@@ -65,6 +107,7 @@
             </div>
             <p class="t-excerpt">{{ p.content }}</p>
             <div class="t-tags">
+              <el-tag v-if="p.is_pinned" size="small" type="danger" effect="dark" class="pin-tag">置顶</el-tag>
               <span class="board-chip" :style="chipStyle(p.board)">{{ boardOf(p.board).name }}</span>
               <el-tag v-if="p.crisis" size="small" type="danger" effect="light">危机</el-tag>
               <el-tag v-if="p.ai_replied" size="small" type="success" effect="light">
@@ -208,6 +251,30 @@ async function fetchSide() {
   const [b, s] = await Promise.all([http.get('/forum/boards'), http.get('/forum/stats')])
   boards.value = b
   stats.value = s
+}
+
+// ---- 社区贡献区（公开数据，无需登录） ----
+const contributors = ref([])
+const openedContrib = ref(0)
+const PLATFORM_NAMES = { bilibili: '哔哩哔哩', qq: 'QQ', github: 'GitHub', website: '主页', other: '其他' }
+
+async function fetchContributors() {
+  try {
+    const data = await http.get('/contributors')
+    contributors.value = data || []
+  } catch { /* 后端不可达时静默隐藏卡片 */ }
+}
+function platformName(p) {
+  return PLATFORM_NAMES[p] || '其他'
+}
+function linkHref(l) {
+  if (l.platform === 'qq') return ''
+  const url = (l.url || '').trim()
+  if (!url) return ''
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`
+}
+function toggleContrib(id) {
+  openedContrib.value = openedContrib.value === id ? 0 : id
 }
 
 async function reload(p = 1) {
@@ -364,6 +431,7 @@ onMounted(() => {
   const q = route.query.board
   if (typeof q === 'string' && BOARDS.some((b) => b.slug === q)) board.value = q
   fetchSide()
+  fetchContributors()
   reload(1)
   window.addEventListener('mhop:compose', onComposeEvent)
   consumeCompose()
@@ -663,4 +731,96 @@ watch(() => route.query.compose, () => consumeCompose())
 .t-thumbs { display: flex; gap: 6px; margin: 6px 0; }
 .t-thumb { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; }
 .t-thumb-more { font-size: 12px; color: var(--mhop-text-sub); line-height: 56px; }
+
+/* 置顶徽标 */
+.pin-tag {
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+/* 社区贡献区 */
+.contrib-card {
+  margin-top: 12px;
+}
+.contrib-hint {
+  font-size: 12px;
+  margin: 2px 0 10px;
+}
+.contrib-item {
+  display: flex;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px dashed var(--mhop-border);
+}
+.contrib-item:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.contrib-avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--mhop-sand);
+  color: var(--mhop-text-sub);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  overflow: hidden;
+}
+.contrib-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.contrib-info {
+  min-width: 0;
+  flex: 1;
+}
+.contrib-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 0;
+}
+.contrib-intro {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--mhop-text-sub);
+  margin-left: 4px;
+}
+.contrib-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.contrib-link {
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--mhop-sand);
+  color: var(--mhop-link);
+  text-decoration: none;
+  border: 1px solid var(--mhop-border);
+}
+.contrib-link:hover {
+  border-color: var(--mhop-link);
+}
+.contrib-link-static {
+  color: var(--mhop-text-sub);
+  cursor: default;
+}
+.contrib-more {
+  font-size: 12px;
+  padding: 0;
+  margin-top: 4px;
+  height: auto;
+}
+.contrib-text {
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  margin: 6px 0 0;
+}
 </style>

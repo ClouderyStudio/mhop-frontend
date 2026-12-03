@@ -29,6 +29,7 @@
         <div v-if="isMobile" class="admin-mobile-list">
           <div v-for="row in posts" :key="'p' + row.id" class="admin-mobile-card mhop-card">
             <div class="am-head">
+              <el-tag v-if="row.is_pinned" size="small" type="danger" effect="dark">置顶</el-tag>
               <span class="board-chip" :style="chipStyle(row.board)">{{ boardOf(row.board).name }}</span>
               <el-tag size="small" :type="postStatusType(row.status)" effect="dark">
                 {{ ['待巡检', '正常', '已隐藏'][row.status] }}
@@ -51,6 +52,9 @@
             <div class="am-actions">
               <el-button v-if="row.status !== 1" size="small" type="success" @click="moderate('post', row, 'approve')">标记正常</el-button>
               <el-button v-if="row.status !== 2" size="small" type="danger" @click="moderate('post', row, 'reject')">隐藏</el-button>
+              <el-button size="small" :type="row.is_pinned ? 'warning' : 'primary'" plain @click="togglePin(row)">
+                {{ row.is_pinned ? '取消置顶' : '置顶' }}
+              </el-button>
               <el-button size="small" type="danger" plain @click="removePost(row)">删除</el-button>
               <el-button size="small" text @click="$router.push(`/forum/${row.id}`)">查看</el-button>
             </div>
@@ -64,6 +68,7 @@
             <template #default="{ row }">
               <p class="cell-content">{{ row.content }}</p>
               <div style="margin-top: 6px">
+                <el-tag v-if="row.is_pinned" size="small" type="danger" effect="dark" style="margin-right: 4px">置顶</el-tag>
                 <span class="board-chip" :style="chipStyle(row.board)">{{ boardOf(row.board).name }}</span>
                 <el-tag v-if="row.crisis" size="small" type="danger" effect="light" style="margin-left: 4px">危机信号</el-tag>
                 <el-tag v-if="row.ai_flag" size="small" :type="aiTagType(row.ai_flag)" effect="dark" style="margin-left: 4px">
@@ -90,13 +95,16 @@
           <el-table-column label="发布时间" width="165">
             <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="260" fixed="right">
+          <el-table-column label="操作" width="330" fixed="right">
             <template #default="{ row }">
               <el-button v-if="row.status !== 1" size="small" type="success" @click="moderate('post', row, 'approve')">
                 标记正常
               </el-button>
               <el-button v-if="row.status !== 2" size="small" type="danger" @click="moderate('post', row, 'reject')">
                 隐藏
+              </el-button>
+              <el-button size="small" :type="row.is_pinned ? 'warning' : 'primary'" plain @click="togglePin(row)">
+                {{ row.is_pinned ? '取消置顶' : '置顶' }}
               </el-button>
               <el-button size="small" type="danger" plain @click="removePost(row)">删除</el-button>
               <el-button size="small" text @click="$router.push(`/forum/${row.id}`)">查看</el-button>
@@ -332,6 +340,29 @@ async function moderate(kind, row, action) {
   } catch (e) {
     /* 用户取消 */
   }
+}
+
+// 帖子置顶：置顶帖在论坛列表优先展示（红色"置顶"徽标）
+async function togglePin(row) {
+  const pin = !row.is_pinned
+  try {
+    await ElMessageBox.confirm(
+      pin ? `确定置顶「${firstLineOf(row.content)}」？置顶帖将固定展示在论坛列表最前。` : '确定取消该帖的置顶？',
+      pin ? '置顶帖子' : '取消置顶',
+      { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+    )
+    await http.post(`/admin/posts/${row.id}/pin`, { pinned: pin })
+    ElMessage.success(pin ? '已置顶' : '已取消置顶')
+    reload()
+  } catch (e) {
+    /* 用户取消 */
+  }
+}
+
+function firstLineOf(content) {
+  const line = (content || '').split('\n').find((l) => l.trim())
+  if (!line) return '该帖'
+  return line.length > 18 ? line.slice(0, 18) + '…' : line
 }
 
 async function recallReply(row) {
