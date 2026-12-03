@@ -1,5 +1,9 @@
 <template>
-  <div class="app-shell" :class="{ 'has-tabbar': auth.isLoggedIn }" style="min-height: 100vh; display: flex; flex-direction: column">
+  <div
+    class="app-shell"
+    :class="{ 'has-tabbar': auth.isLoggedIn, 'minimal-mode': minimal.enabled }"
+    style="min-height: 100vh; display: flex; flex-direction: column"
+  >
     <header class="nav-header">
       <div class="mhop-container nav-inner">
         <router-link to="/" class="brand">
@@ -28,6 +32,17 @@
           <router-link to="/rescue" class="rescue-link">求助</router-link>
         </nav>
         <div class="nav-right">
+          <!-- 极简模式入口：页面最顶部（桌面与移动端顶栏均可见） -->
+          <button
+            class="minimal-toggle"
+            type="button"
+            title="进入极简模式（仅保留论坛区域）"
+            aria-label="进入极简模式"
+            @click="toggleMinimal"
+          >
+            <el-icon :size="17"><Hide /></el-icon>
+            <span class="minimal-toggle-text">极简</span>
+          </button>
           <button
             class="theme-toggle"
             type="button"
@@ -82,6 +97,12 @@
         </div>
       </div>
     </header>
+
+    <!-- 极简模式退出条：极简下唯一保留的顶部控件，随时可退出 -->
+    <div v-if="minimal.enabled" class="minimal-bar">
+      <span class="minimal-bar-label">极简模式 · 仅显示论坛</span>
+      <button type="button" class="minimal-bar-exit" @click="toggleMinimal">退出极简模式</button>
+    </div>
 
     <!-- 移动端抽屉菜单 -->
     <el-drawer v-model="drawer" title="菜单" direction="rtl" size="72%" class="nav-drawer">
@@ -186,7 +207,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import EmergencyBanner from '../components/EmergencyBanner.vue'
@@ -195,6 +216,7 @@ import BrandMark from '../components/BrandMark.vue'
 import { useAuthStore } from '../stores/auth'
 import { useOnlineStore } from '../stores/online'
 import { useBottleStore } from '../stores/bottles'
+import { useMinimalStore } from '../stores/minimal'
 import { assetUrl } from '../utils/asset'
 import { useTheme } from '../utils/theme'
 
@@ -203,6 +225,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const online = useOnlineStore()
 const bottleStore = useBottleStore()
+const minimal = useMinimalStore()
 const { isDark, toggleTheme } = useTheme()
 const drawer = ref(false)
 let bottleTimer = null
@@ -217,6 +240,19 @@ function tabActive(prefix) {
 }
 
 const isCompanion = computed(() => tabActive('/companion'))
+
+// 极简模式：仅保留论坛区域。开启时若不在论坛页则强制回到论坛；期间访问其他路由也会被拉回。
+function toggleMinimal() {
+  minimal.toggle()
+  if (minimal.enabled && !route.path.startsWith('/forum')) router.replace('/forum')
+}
+watch(
+  () => route.path,
+  (path) => {
+    if (minimal.enabled && !path.startsWith('/forum')) router.replace('/forum')
+  },
+  { immediate: true }
+)
 
 // 论坛/漂流瓶/评估的路由守卫对未登录是弹回首页；底栏场景改为主动引导去登录
 function goAuthTab(e, path) {
@@ -395,6 +431,69 @@ function onCommand(cmd) {
 .theme-toggle:hover {
   background: var(--mhop-sand);
   color: var(--mhop-link);
+}
+/* 极简模式入口按钮：顶栏最顶部，桌面与移动端均可见 */
+.minimal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--mhop-border);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--mhop-text-sub);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.minimal-toggle:hover {
+  background: var(--mhop-sand);
+  color: var(--mhop-link);
+  border-color: var(--mhop-link);
+}
+/* 极简模式退出条：固定视口顶部，极简下唯一保留的页面级控件 */
+.minimal-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 300;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  padding-top: env(safe-area-inset-top);
+  background: var(--mhop-card);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--mhop-border);
+}
+.minimal-bar-label {
+  font-size: 12.5px;
+  color: var(--mhop-text-sub);
+}
+.minimal-bar-exit {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 14px;
+  background: var(--mhop-link);
+  color: #fff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+/* 极简模式：仅保留论坛区域，隐藏顶栏/页脚/底部导航等非必要元素 */
+.app-shell.minimal-mode .nav-header,
+.app-shell.minimal-mode .site-footer,
+.app-shell.minimal-mode .mobile-tabbar {
+  display: none !important;
+}
+.app-shell.minimal-mode main.mhop-container {
+  padding-top: 56px !important;
+}
+.app-shell.minimal-mode {
+  padding-bottom: 0 !important;
 }
 .user-trigger {
   display: inline-flex;
