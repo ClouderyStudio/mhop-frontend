@@ -35,6 +35,7 @@ const routes = [
       { path: 'ai-logs', name: 'admin-logs', component: () => import('../views/admin/AiLogs.vue'), meta: { perm: 'ai_logs' } },
       { path: 'bottles', name: 'admin-bottles', component: () => import('../views/admin/BottleReview.vue'), meta: { perm: 'bottles' } },
       { path: 'announcements', name: 'admin-announcements', component: () => import('../views/admin/Announcements.vue'), meta: { perm: 'announcements' } },
+      { path: 'contributors', name: 'admin-contributors', component: () => import('../views/admin/Contributors.vue'), meta: { perm: 'contributors' } },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },

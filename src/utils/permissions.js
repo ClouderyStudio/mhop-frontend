@@ -6,6 +6,8 @@ export const ADMIN_PERMS = [
   { code: 'ai_logs', name: 'AI 交互日志', desc: '查看 AI 调用记录、撤回/恢复论坛 AI 回复', path: '/admin/ai-logs' },
   { code: 'bottles', name: '漂流瓶审核', desc: '审核漂流瓶瓶身与匿名对话、处置举报、下架/恢复内容', path: '/admin/bottles' },
   { code: 'announcements', name: '公告管理', desc: '发布、编辑、上下架与删除全站公告', path: '/admin/announcements' },
+  // 贡献区管理：仅超级管理员专属（后端不将该码纳入可分配权限集，普通管理员永远无法获得）
+  { code: 'contributors', name: '贡献区管理', desc: '维护社区贡献人物、其外部平台账号与贡献内容，控制对外展示', path: '/admin/contributors' },
 ]
 
 export function permName(code) {
