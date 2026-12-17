@@ -188,6 +188,7 @@ const editing = ref(false)
 const uploading = ref(false)
 const avatarInput = ref(null)
 const emptyForm = () => ({
+  id: 0,
   name: '',
   avatar: '',
   intro: '',
@@ -230,6 +231,7 @@ function openCreate() {
 function openEdit(row) {
   editing.value = true
   Object.assign(form, {
+    id: row.id,
     name: row.name,
     avatar: row.avatar || '',
     intro: row.intro || '',
