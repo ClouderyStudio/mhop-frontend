@@ -123,6 +123,9 @@
         <router-link v-if="auth.isLoggedIn" to="/journal"><el-icon><Notebook /></el-icon> 记录</router-link>
         <router-link to="/rescue" class="drawer-rescue"><el-icon><PhoneFilled /></el-icon> 求助</router-link>
         <router-link v-if="auth.isLoggedIn" to="/profile"><el-icon><User /></el-icon> 我的</router-link>
+        <router-link v-if="auth.isAdmin" to="/admin/dashboard" class="drawer-admin">
+          <el-icon><Setting /></el-icon> 管理后台
+        </router-link>
       </nav>
       <div class="drawer-actions">
         <template v-if="auth.isLoggedIn">
@@ -157,8 +160,7 @@
         <p>心光 MHOP · 全国性匿名优先公益心理辅助平台</p>
         <p class="text-sub" style="font-size: 12.5px; line-height: 1.8">
           本平台提供的 AI 评估与回复仅供心理自助参考，不能替代专业医学诊断与治疗。若症状持续或加重，请及时前往正规医疗机构就诊。
-          <br />紧急情况请立即拨打 12356 / 010-82951332 / 110 / 120。
-          <router-link to="/admin/login" style="margin-left: 8px">运营入口</router-link>
+          <br />紧急情况请立即拨打 12356 / 010-82951332 / 110 / 120
         </p>
       </div>
       <!-- 紧急热线横幅：从顶部移至页脚最底部，限宽收窄，不干扰正常浏览 -->
@@ -376,6 +378,10 @@ function onCommand(cmd) {
 }
 .drawer-rescue {
   color: var(--mhop-danger) !important;
+}
+.drawer-admin {
+  color: var(--mhop-link) !important;
+  font-weight: 600;
 }
 .bottle-link {
   position: relative;
