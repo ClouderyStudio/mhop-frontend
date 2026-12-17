@@ -101,9 +101,6 @@ async function submit() {
   color: var(--mhop-link-dark);
   margin-bottom: 24px;
 }
-.login-brand :deep(.brand-mark-image) {
-  margin: 0 auto;
-}
 .login-brand h2 {
   margin: 10px 0 4px;
   font-size: 19px;
