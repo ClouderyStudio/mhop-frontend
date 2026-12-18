@@ -4,6 +4,14 @@
       <h2>欢迎回来</h2>
       <p class="text-sub">登录后可选择实名发布、云端保存评估记录</p>
 
+      <div v-if="registrationPaused" class="pause-note" role="status">
+        <span class="pause-note-dot" aria-hidden="true"></span>
+        <div>
+          <strong>新用户注册暂停中</strong>
+          <p>{{ pauseDescription }}</p>
+        </div>
+      </div>
+
       <el-radio-group v-model="mode" class="mode-switch">
         <el-radio-button value="password">密码登录</el-radio-button>
         <el-radio-button value="email">邮箱验证码</el-radio-button>
@@ -43,9 +51,11 @@
           title="开发模式：SMTP 未配置，本次验证码直接显示"
           :description="`验证码为 ${devCode}（10 分钟内有效）。配置 SMTP 后将发送到真实邮箱。`" />
         <el-button type="primary" size="large" style="width: 100%" :loading="loading" round @click="submitEmail">
-          登录 / 注册
+          {{ registrationPaused ? '登 录' : '登录 / 注册' }}
         </el-button>
-        <p class="mail-note">未注册过的邮箱验证通过后将自动创建账号</p>
+        <p class="mail-note">
+          {{ registrationPaused ? '已注册邮箱可正常登录；新用户注册暂不可用' : '未注册过的邮箱验证通过后将自动创建账号' }}
+        </p>
       </el-form>
 
       <template v-if="identityEnabled">
@@ -56,7 +66,12 @@
       </template>
 
       <div class="auth-foot">
-        还没有账号？<router-link to="/register">立即注册</router-link>
+        <template v-if="registrationPaused">
+          <span class="pause-foot-note">新用户注册暂停中</span>
+        </template>
+        <template v-else>
+          还没有账号？<router-link to="/register">立即注册</router-link>
+        </template>
         <span style="float: right"><router-link to="/admin/login">管理员入口</router-link></span>
       </div>
     </div>
@@ -64,19 +79,27 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Key, Lock, Message, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '../../stores/auth'
 import { sanitizePassword, PASSWORD_REGEX, PASSWORD_HINT } from '../../utils/password'
 import LegalAgreements from '../../components/LegalAgreements.vue'
+import { formatBeijingDateTime, isRegistrationPausedError } from '../../utils/registrationPause'
 
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 
 const agreed = ref(false)
+const registrationPaused = computed(() => auth.registrationPolicy.enabled === false)
+const pauseDescription = computed(() => {
+  const resumeLabel = formatBeijingDateTime(auth.registrationPolicy.resumeAt)
+  return resumeLabel
+    ? `预计 ${resumeLabel}（北京时间）恢复；已注册用户仍可正常登录。`
+    : '恢复时间请留意平台后续公告；已注册用户仍可正常登录。'
+})
 
 function ensureAgreed() {
   if (agreed.value) return true
@@ -94,6 +117,7 @@ const identityEnabled = ref(false)
 const identityLoading = ref(false)
 
 onMounted(async () => {
+  auth.refreshRegistrationPolicy(true)
   try {
     const cfg = await auth.identityConfig()
     identityEnabled.value = !!cfg.enabled
@@ -192,6 +216,13 @@ async function submitEmail() {
     ElMessage.success(newAccount ? '验证通过，已为你自动注册并登录' : '登录成功')
     if (newAccount) markNewUser(user)
     router.push(route.query.redirect || '/forum')
+  } catch (e) {
+    // 未注册过的邮箱验证通过后才会走到这里的 403：和 /register 使用同一个友好提示页。
+    if (isRegistrationPausedError(e)) {
+      auth.markRegistrationPaused()
+      await auth.refreshRegistrationPolicy(true)
+      router.replace({ name: 'register', query: { paused: '1' } })
+    }
   } finally {
     loading.value = false
   }
@@ -213,6 +244,36 @@ async function submitEmail() {
 .auth-card > p {
   margin: 0 0 20px;
   font-size: 13.5px;
+}
+.pause-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--mhop-border);
+  border-radius: 10px;
+  background: var(--mhop-amber-light);
+}
+.pause-note-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--mhop-amber);
+}
+.pause-note strong {
+  display: block;
+  color: var(--mhop-text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.pause-note p {
+  margin: 2px 0 0;
+  color: var(--mhop-text-sub);
+  font-size: 12.5px;
+  line-height: 1.65;
 }
 .mode-switch {
   width: 100%;
@@ -264,6 +325,9 @@ async function submitEmail() {
 .auth-foot a {
   color: var(--mhop-link);
   font-weight: 600;
+}
+.pause-foot-note {
+  color: var(--mhop-text-sub);
 }
 @media (max-width: 640px) {
   .auth-wrap {

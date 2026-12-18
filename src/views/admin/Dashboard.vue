@@ -88,7 +88,11 @@
         <div class="emergency-item">
           <div class="emergency-item-info">
             <span class="emergency-item-title">新用户注册</span>
-            <span class="emergency-item-desc">关闭后，所有注册入口（账号密码 / 邮箱验证码 / 统一身份认证）将拒绝新用户注册，已有用户不受影响</span>
+            <span class="emergency-item-desc">关闭后，所有注册入口（账号密码 / 邮箱验证码 / 统一身份认证）将仅允许已有用户使用；新用户会看到带恢复时间的暂停提示</span>
+            <span v-if="!registrationEnabled" class="emergency-resume">
+              <el-icon><Clock /></el-icon>
+              暂停中<span v-if="registrationResumeAt"> · 预计 {{ formatBeijingDateTime(registrationResumeAt) }}（北京时间）恢复</span>
+            </span>
           </div>
           <el-switch
             v-model="registrationEnabled"
@@ -111,7 +115,12 @@ import http from '../../api'
 import { useIsMobile } from '../../utils/useIsMobile'
 import { useAuthStore } from '../../stores/auth'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Warning } from '@element-plus/icons-vue'
+import { Clock, Warning } from '@element-plus/icons-vue'
+import {
+  formatBeijingDateTime,
+  nextMondayMidnightBeijingInput,
+  parseBeijingDateTimeInput,
+} from '../../utils/registrationPause'
 
 const auth = useAuthStore()
 const isMobile = useIsMobile()
@@ -121,6 +130,7 @@ let timer = null
 
 // 应急功能
 const registrationEnabled = ref(true)
+const registrationResumeAt = ref('')
 const savingRegistration = ref(false)
 
 const cards = computed(() => [
@@ -146,31 +156,69 @@ async function loadEmergency() {
   try {
     const data = await http.get('/admin/emergency')
     registrationEnabled.value = data.registration_enabled
+    registrationResumeAt.value = data.registration_resume_at || ''
   } catch { /* 忽略加载失败 */ }
 }
 
 async function toggleRegistration(val) {
-  const action = val ? '恢复' : '停止'
-  try {
-    await ElMessageBox.confirm(
-      val
-        ? '确定恢复新用户注册？'
-        : '确定停止新用户注册？停止后所有注册入口将拒绝新用户，已有用户不受影响。',
-      `${action}新用户注册`,
-      { confirmButtonText: '确定', cancelButtonText: '取消', type: val ? 'info' : 'warning' }
-    )
-  } catch {
-    // 用户取消，回滚开关
-    registrationEnabled.value = !val
-    return
+  let resumeAtIso = ''
+  if (val) {
+    try {
+      await ElMessageBox.confirm(
+        '确定恢复新用户注册？恢复后所有注册入口将重新对新用户开放。',
+        '恢复新用户注册',
+        { confirmButtonText: '确定', cancelButtonText: '取消', type: 'info' }
+      )
+    } catch {
+      registrationEnabled.value = !val
+      return
+    }
+  } else {
+    let input
+    try {
+      const result = await ElMessageBox.prompt(
+        '停止后，账号密码、邮箱验证码与统一身份认证入口将仅允许已有用户使用，新用户会看到带恢复时间的暂停提示。\n请输入预计恢复注册的时间（北京时间）：',
+        '停止新用户注册',
+        {
+          confirmButtonText: '停止注册',
+          cancelButtonText: '取消',
+          type: 'warning',
+          inputValue: nextMondayMidnightBeijingInput(),
+          inputPlaceholder: '例如 2026-12-21 00:00',
+          inputPattern: /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,
+          inputErrorMessage: '格式示例：2026-12-21 00:00',
+        }
+      )
+      input = result.value
+    } catch {
+      registrationEnabled.value = !val
+      return
+    }
+    const parsed = parseBeijingDateTimeInput(input)
+    if (!parsed) {
+      ElMessage.warning('请输入有效的日期和时间')
+      registrationEnabled.value = !val
+      return
+    }
+    if (parsed.getTime() <= Date.now()) {
+      ElMessage.warning('恢复时间必须晚于当前时间')
+      registrationEnabled.value = !val
+      return
+    }
+    resumeAtIso = parsed.toISOString()
   }
   savingRegistration.value = true
   try {
-    await http.put('/admin/emergency/registration', { enabled: val })
-    ElMessage.success(val ? '已恢复新用户注册' : '已停止新用户注册')
+    const data = await http.put('/admin/emergency/registration',
+      val ? { enabled: true } : { enabled: false, resume_at: resumeAtIso })
+    registrationEnabled.value = data.registration_enabled
+    registrationResumeAt.value = data.registration_resume_at || ''
+    ElMessage.success(val
+      ? '已恢复新用户注册'
+      : `已停止新用户注册，预计 ${formatBeijingDateTime(registrationResumeAt.value)} 恢复`)
   } catch {
+    // 请求拦截器已显示后端的具体原因（如恢复时间无效），这里只把开关恢复原状。
     registrationEnabled.value = !val
-    ElMessage.error('操作失败，请重试')
   } finally {
     savingRegistration.value = false
   }
@@ -272,6 +320,15 @@ onBeforeUnmount(() => timer && clearInterval(timer))
 .emergency-item-desc {
   font-size: 13px;
   color: var(--mhop-text-sub);
+  line-height: 1.5;
+}
+.emergency-resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--mhop-danger);
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 1.5;
 }
 </style>

@@ -6,6 +6,8 @@ export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: localStorage.getItem('mhop_token') || '',
     user: JSON.parse(localStorage.getItem('mhop_user') || 'null'),
+    // 注册策略缓存：默认开放，后端明确返回暂停后才展示注册暂停提示。
+    registrationPolicy: { loaded: false, enabled: true, resumeAt: null },
   }),
   getters: {
     isLoggedIn: (s) => !!s.token,
@@ -59,6 +61,27 @@ export const useAuthStore = defineStore('auth', {
       const data = await http.post('/auth/register', { username, password })
       this.setAuth(data.access_token, data.user)
       return data.user
+    },
+    async refreshRegistrationPolicy(force = false) {
+      if (!force && this.registrationPolicy.loaded) return this.registrationPolicy
+      try {
+        const data = await http.get('/auth/registration-policy', { silent: true })
+        this.registrationPolicy = {
+          loaded: true,
+          enabled: data.registration_enabled !== false,
+          resumeAt: data.registration_resume_at || null,
+        }
+      } catch {
+        // 旧版后端没有策略接口或网络暂时失败时保持默认开放，由提交接口做最终校验。
+      }
+      return this.registrationPolicy
+    },
+    markRegistrationPaused() {
+      this.registrationPolicy = {
+        ...this.registrationPolicy,
+        loaded: true,
+        enabled: false,
+      }
     },
     async identityConfig() {
       return await http.get('/auth/identity/config')

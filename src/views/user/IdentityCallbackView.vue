@@ -15,6 +15,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '../../stores/auth'
+import { isRegistrationPausedError } from '../../utils/registrationPause'
 
 const route = useRoute()
 const router = useRouter()
@@ -36,6 +37,13 @@ onMounted(async () => {
     ElMessage.success('统一身份认证登录成功')
     router.replace(user?.role === 'admin' ? '/admin/dashboard' : (route.query.redirect || '/forum'))
   } catch (e) {
+    if (isRegistrationPausedError(e)) {
+      // 统一身份已验证通过，但该账号在 MHOP 尚无本地用户：展示暂停提示而不报“登录失败”。
+      auth.markRegistrationPaused()
+      await auth.refreshRegistrationPolicy(true)
+      router.replace({ name: 'register', query: { paused: '1' } })
+      return
+    }
     error.value = e?.response?.data?.detail || '统一身份认证登录失败，请重试'
   }
 })

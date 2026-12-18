@@ -1,6 +1,11 @@
 <template>
   <div class="auth-wrap">
-    <div class="auth-card mhop-card">
+    <div v-if="checking" class="auth-card mhop-card checking-card" aria-live="polite">
+      <h2>正在检查注册状态…</h2>
+      <p class="text-sub">请稍候</p>
+    </div>
+    <RegistrationPausedNotice v-else-if="registrationPaused" :resume-at="auth.registrationPolicy.resumeAt" />
+    <div v-else class="auth-card mhop-card">
       <h2>创建账号</h2>
       <p class="text-sub">平台匿名优先，即使登录，发布时仍可随时选择匿名</p>
       <el-form :model="form" :rules="rules" ref="formRef" label-position="top" @submit.prevent>
@@ -26,20 +31,29 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '../../stores/auth'
 import { sanitizePassword, PASSWORD_REGEX, PASSWORD_HINT } from '../../utils/password'
 import LegalAgreements from '../../components/LegalAgreements.vue'
+import RegistrationPausedNotice from '../../components/RegistrationPausedNotice.vue'
+import { isRegistrationPausedError } from '../../utils/registrationPause'
 
 const router = useRouter()
 const auth = useAuthStore()
 const formRef = ref()
 const loading = ref(false)
+const checking = ref(true)
 const agreed = ref(false)
 const form = ref({ username: '', password: '', confirm: '' })
+const registrationPaused = computed(() => auth.registrationPolicy.enabled === false)
+
+onMounted(async () => {
+  await auth.refreshRegistrationPolicy(true)
+  checking.value = false
+})
 
 const rules = {
   username: [
@@ -72,6 +86,12 @@ async function submit() {
     localStorage.setItem(`mhop_onboarding_pending_${id}`, '1')
     ElMessage.success('注册成功，已自动登录')
     router.push('/forum')
+  } catch (e) {
+    // 提交瞬间刚好遇到暂停开关生效：立即切换为带恢复时间的提示页（拦截器已弹出带时间的说明）。
+    if (isRegistrationPausedError(e)) {
+      auth.markRegistrationPaused()
+      await auth.refreshRegistrationPolicy(true)
+    }
   } finally {
     loading.value = false
   }
@@ -86,6 +106,9 @@ async function submit() {
 }
 .auth-card {
   padding: 36px;
+}
+.checking-card {
+  min-height: 210px;
 }
 .auth-card h2 {
   margin: 0 0 6px;
